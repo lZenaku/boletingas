@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Generador de Boleta y QR - Zen-Aku</title>
+  <meta name="description" content="Generador de boletas electrónicas y códigos QR para tiendas peruanas." />
+
+  <!-- QR Code library (CDN) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <!-- jsPDF para generar el PDF de la boleta -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="icon" href="logo-boleta.png" type="image/png" />
+</head>
+<body>
+
+  <!-- ====== HEADER ====== -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="header-logo">
+        <img src="logo-boleta.png" alt="Logo" class="logo-img" />
+        <div>
+          <h1 class="header-title">Generador de Boleta &amp; QR</h1>
+          <p class="header-sub">Simulador de boletas peruanas · by <span class="brand">Zen-Aku</span></p>
+        </div>
+      </div>
+      <div class="header-badge">v3.0 Web</div>
+    </div>
+  </header>
+
+  <!-- ====== MAIN LAYOUT ====== -->
+  <main class="main-container">
+
+    <!-- ===== LEFT: FORM ===== -->
+    <section class="card form-card" aria-label="Formulario de boleta">
+      <div class="card-header">
+        <span class="card-icon">🧾</span>
+        <h2>Datos de la Boleta</h2>
+      </div>
+
+      <form id="formBoleta" novalidate autocomplete="off">
+
+        <!-- Tienda -->
+        <div class="form-group">
+          <label for="selectTienda">Tienda <span class="required">*</span></label>
+          <select id="selectTienda" class="form-control" required>
+            <option value="">— Seleccione una tienda —</option>
+            <option value="Tottus">Tottus</option>
+            <option value="Sodimac">Sodimac</option>
+            <option value="Falabella">Falabella</option>
+            <option value="Ripley">Ripley</option>
+            <option value="Metro">Metro</option>
+          </select>
+          <span class="field-hint" id="hintRuc">RUC aparecerá aquí</span>
+          <span class="field-error" id="errTienda"></span>
+        </div>
+
+        <!-- Fecha -->
+        <div class="form-group">
+          <label for="inputFecha">Fecha <span class="required">*</span></label>
+          <input type="date" id="inputFecha" class="form-control" required />
+          <span class="field-error" id="errFecha"></span>
+        </div>
+
+        <!-- Precio Total -->
+        <div class="form-group">
+          <label for="inputTotal">Precio Total (S/) <span class="required">*</span></label>
+          <div class="input-prefix-wrap">
+            <span class="input-prefix">S/</span>
+            <input
+              type="number"
+              id="inputTotal"
+              class="form-control with-prefix"
+              placeholder="0.00"
+              min="0.01"
+              step="0.01"
+              required
+            />
+          </div>
+          <span class="field-error" id="errTotal"></span>
+        </div>
+
+        <!-- Toggle DNI -->
+        <div class="form-group toggle-group">
+          <label class="toggle-label">
+            <span>Incluir DNI del cliente</span>
+            <div class="toggle-switch">
+              <input type="checkbox" id="checkDNI" />
+              <span class="toggle-slider"></span>
+            </div>
+          </label>
+        </div>
+
+        <!-- DNI (oculto hasta activar) -->
+        <div class="form-group" id="groupDNI" style="display:none;">
+          <label for="inputDNI">DNI <span class="required">*</span></label>
+          <input
+            type="text"
+            id="inputDNI"
+            class="form-control"
+            placeholder="12345678"
+            maxlength="8"
+            pattern="\d{8}"
+          />
+          <span class="field-hint">Exactamente 8 dígitos numéricos</span>
+          <span class="field-error" id="errDNI"></span>
+        </div>
+
+        <!-- Botones de acción -->
+        <div class="btn-group">
+          <button type="submit" class="btn btn-primary" id="btnGenerar">
+            <span class="btn-icon">⚡</span> Generar QR
+          </button>
+          <button type="button" class="btn btn-secondary" id="btnLimpiar">
+            <span class="btn-icon">🗑️</span> Limpiar
+          </button>
+        </div>
+
+      </form>
+
+      <!-- Texto QR generado -->
+      <div class="qr-text-section" id="sectionQRText" style="display:none;">
+        <label class="qr-text-label">Cadena codificada en el QR:</label>
+        <div class="qr-text-box" id="outputTexto"></div>
+        <button class="btn-copy" id="btnCopiar" title="Copiar al portapapeles">
+          📋 Copiar
+        </button>
+      </div>
+
+      <!-- Info contadores -->
+      <div class="counter-info" id="counterInfo" style="display:none;">
+        <span id="counterInfoText"></span>
+      </div>
+
+    </section>
+
+    <!-- ===== RIGHT: PREVIEW + QR ===== -->
+    <section class="right-column">
+
+      <!-- QR CODE -->
+      <div class="card qr-card" id="cardQR" style="display:none;" aria-label="Código QR generado">
+        <div class="card-header">
+          <span class="card-icon">📲</span>
+          <h2>Código QR</h2>
+        </div>
+        <div class="qr-wrapper">
+          <div id="qrcode"></div>
+        </div>
+        <div class="qr-actions">
+          <button class="btn btn-success" id="btnDescargarQR">
+            <span class="btn-icon">⬇️</span> Descargar QR
+          </button>
+          <button class="btn btn-outline" id="btnImprimirQR">
+            <span class="btn-icon">🖨️</span> Imprimir QR
+          </button>
+        </div>
+      </div>
+
+      <!-- RECEIPT PREVIEW -->
+      <div class="card receipt-card" id="cardReceipt" style="display:none;" aria-label="Vista previa de la boleta">
+        <div class="card-header">
+          <span class="card-icon">🧾</span>
+          <h2>Vista Previa de Boleta</h2>
+        </div>
+
+        <!-- Thermal receipt mockup -->
+        <div class="receipt-paper" id="receiptPaper">
+          <div class="receipt-header">
+            <div class="receipt-store-logo" id="rStoreLogo">🛒</div>
+            <div class="receipt-store-name" id="rStoreName">TIENDA</div>
+            <div class="receipt-ruc" id="rRUC">RUC: 00000000000</div>
+            <div class="receipt-doc-type">BOLETA DE VENTA ELECTRÓNICA</div>
+            <div class="receipt-doc-num" id="rDocNum">B000-00000000</div>
+          </div>
+
+          <div class="receipt-divider">- - - - - - - - - - - - - - - - -</div>
+
+          <div class="receipt-body">
+            <div class="receipt-row">
+              <span>Fecha:</span>
+              <span id="rFecha">—</span>
+            </div>
+            <div class="receipt-row" id="rRowDNI" style="display:none;">
+              <span>DNI cliente:</span>
+              <span id="rDNI">—</span>
+            </div>
+          </div>
+
+          <div class="receipt-divider">- - - - - - - - - - - - - - - - -</div>
+
+          <div class="receipt-totals">
+            <div class="receipt-row">
+              <span>OP. GRAVADA:</span>
+              <span id="rOpGravada">S/ 0.00</span>
+            </div>
+            <div class="receipt-row">
+              <span>I.G.V. (18%):</span>
+              <span id="rIGV">S/ 0.00</span>
+            </div>
+            <div class="receipt-row total-row">
+              <span>TOTAL:</span>
+              <span id="rTotal">S/ 0.00</span>
+            </div>
+          </div>
+
+          <div class="receipt-divider">- - - - - - - - - - - - - - - - -</div>
+
+          <div class="receipt-qr-area">
+            <div id="receiptQRCode"></div>
+          </div>
+
+          <div class="receipt-footer">
+            <p>¡Gracias por su compra!</p>
+            <p class="receipt-programmed">Programmed by Zen-Aku</p>
+          </div>
+        </div>
+
+        <!-- Botón imprimir boleta PDF -->
+        <div class="qr-actions" style="margin-top:1rem;">
+          <button class="btn btn-primary" id="btnImprimirBoleta">
+            <span class="btn-icon">🖨️</span> Imprimir Boleta
+          </button>
+          <button class="btn btn-success" id="btnDescargarPDF">
+            <span class="btn-icon">📄</span> Descargar PDF
+          </button>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ====== TOAST NOTIFICATION ====== -->
+  <div class="toast" id="toast" role="alert" aria-live="polite"></div>
+
+  <!-- ====== FOOTER ====== -->
+  <footer class="app-footer">
+    <p>Generador de Boletas QR &copy; 2025 · <strong>Zen-Aku</strong> · Solo para uso educativo / de simulación</p>
+    <p class="footer-disclaimer">⚠️ Este software no emite documentos tributarios oficiales válidos ante SUNAT.</p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
