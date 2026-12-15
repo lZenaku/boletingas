@@ -137,9 +137,20 @@ function showToast(msg, type = 'info', duration = 2800) {
   }, duration);
 }
 
-/** Obtiene fecha de hoy en formato YYYY-MM-DD */
+/** Obtiene la fecha local de hoy en formato YYYY-MM-DD. */
 function hoyISO() {
-  return new Date().toISOString().slice(0, 10);
+  const ahora = new Date();
+  const anio = ahora.getFullYear();
+  const mes = zfill(ahora.getMonth() + 1, 2);
+  const dia = zfill(ahora.getDate(), 2);
+  return `${anio}-${mes}-${dia}`;
+}
+
+function restablecerFecha() {
+  const fecha = document.getElementById('inputFecha');
+  const hoy = hoyISO();
+  fecha.min = hoy;
+  fecha.value = hoy;
 }
 
 /* ============================================================
@@ -543,8 +554,7 @@ function limpiarFormulario() {
   document.getElementById('qrcode').innerHTML        = '';
   document.getElementById('receiptQRCode').innerHTML = '';
 
-  // Resetear fecha al día de hoy
-  document.getElementById('inputFecha').value = hoyISO();
+  restablecerFecha();
 
   showToast('Formulario limpiado 🗑️', 'info');
 }
@@ -624,9 +634,7 @@ async function copiarTextoQR() {
    ============================================================ */
 document.addEventListener('DOMContentLoaded', () => {
 
-  // Fecha inicial: hoy (equivalente a mindate=datetime.today() del Python)
-  document.getElementById('inputFecha').value = hoyISO();
-  document.getElementById('inputFecha').min   = hoyISO();
+  restablecerFecha();
 
   // ── Event Listeners ────────────────────────────────────────
 
