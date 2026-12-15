@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Generador de Boleta y QR - Zen-Aku</title>
+  <title>Boletingas | Generador de Boleta y QR</title>
   <meta name="description" content="Generador de boletas electrónicas y códigos QR para tiendas peruanas." />
 
   <!-- QR Code library (CDN) -->
@@ -11,8 +11,12 @@
   <!-- jsPDF para generar el PDF de la boleta -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
-  <link rel="stylesheet" href="styles.css" />
-  <link rel="icon" href="logo-boleta.png" type="image/png" />
+  <link rel="stylesheet" href="styles.css?v=boletingas-brand" />
+  <link rel="icon" href="boletingas-icon-32.png" type="image/png" sizes="32x32" />
+  <link rel="apple-touch-icon" href="boletingas-icon-180.png" sizes="180x180" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="apple-mobile-web-app-title" content="Boletingas" />
+  <meta name="theme-color" content="#2563eb" />
 </head>
 <body>
 
@@ -20,7 +24,7 @@
   <header class="app-header">
     <div class="header-inner">
       <div class="header-logo">
-        <img src="logo-boleta.png" alt="Logo" class="logo-img" />
+        <img src="boletingas-logo.png" alt="Boletingas" class="logo-img" width="256" height="256" />
         <div>
           <h1 class="header-title">Generador de Boleta &amp; QR</h1>
           <p class="header-sub">Simulador de boletas peruanas · by <span class="brand">Zen-Aku</span></p>
