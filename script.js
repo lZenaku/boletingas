@@ -380,7 +380,7 @@ function descargarQR() {
 
 /* ============================================================
    9. IMPRESIÓN DE BOLETA (usa jsPDF — equivalente a reportlab)
-   Papel 56mm de ancho, igual que el original Python
+   Papel térmico de 57 mm con altura según el contenido
    ============================================================ */
 async function imprimirODescargarBoleta(descargar = false) {
   const { jsPDF } = window.jspdf;
@@ -405,18 +405,25 @@ async function imprimirODescargarBoleta(descargar = false) {
   const boletaCode  = contadores[tienda].boleta;
   const correlativo = zfill(contadores[tienda].correlativo - 1, 8);
 
-  // Tamaño papel térmico: 56mm x ~100mm (igual que Python: width_mm = 56)
-  const mm = (val) => val;  // trabajamos en mm nativamente en jsPDF
-  const pW = 56;  // mm
-  const pH = 110; // mm
+  const pageWidth = 57;
+  const sideMargin = 5;
+  const bottomMargin = 6;
+  const cx = pageWidth / 2;
+
+  const yBase = dni ? 57 : 52;
+  const yTotalsDivider = yBase + 25;
+  const qrCanvas = document.querySelector('#qrcode canvas');
+  const qrSize = 30;
+  const qrY = yTotalsDivider + 5;
+  const qrBottom = qrY + (qrCanvas ? qrSize : 0);
+  const yFooter = qrBottom + (qrCanvas ? 7 : 0);
+  const pageHeight = yFooter + bottomMargin;
 
   const doc = new jsPDF({
     unit: 'mm',
-    format: [pW, pH],
+    format: [pageWidth, pageHeight],
     orientation: 'portrait'
   });
-
-  const cx = pW / 2; // centro X
 
   // ── Fuente y colores ────────────────────────────────────────
   doc.setFont('Courier', 'bold');
@@ -449,12 +456,10 @@ async function imprimirODescargarBoleta(descargar = false) {
 
   // ── Fecha / DNI ──────────────────────────────────────────────
   doc.setFontSize(8);
-  doc.text(`Fecha: ${fecha}`, 5, 47);
-  if (inclDNI && dni) {
-    doc.text(`DNI: ${dni}`, 5, 52);
+  doc.text(`Fecha: ${fecha}`, sideMargin, 47);
+  if (dni) {
+    doc.text(`DNI: ${dni}`, sideMargin, 52);
   }
-
-  const yBase = inclDNI && dni ? 57 : 52;
 
   // ── Separador ───────────────────────────────────────────────
   doc.setFontSize(7);
@@ -463,31 +468,28 @@ async function imprimirODescargarBoleta(descargar = false) {
   // ── Totales ─────────────────────────────────────────────────
   doc.setFont('Courier', 'normal');
   doc.setFontSize(8.5);
-  doc.text(`OP. GRAVADA:`, 5, yBase + 6);
-  doc.text(`S/ ${fmt2(opGrav)}`, pW - 5, yBase + 6, { align: 'right' });
+  doc.text(`OP. GRAVADA:`, sideMargin, yBase + 6);
+  doc.text(`S/ ${fmt2(opGrav)}`, pageWidth - sideMargin, yBase + 6, { align: 'right' });
 
-  doc.text(`I.G.V. (18%):`, 5, yBase + 12);
-  doc.text(`S/ ${fmt2(igv)}`, pW - 5, yBase + 12, { align: 'right' });
+  doc.text(`I.G.V. (18%):`, sideMargin, yBase + 12);
+  doc.text(`S/ ${fmt2(igv)}`, pageWidth - sideMargin, yBase + 12, { align: 'right' });
 
   doc.setFont('Courier', 'bold');
   doc.setFontSize(10);
-  doc.text(`TOTAL:`, 5, yBase + 20);
-  doc.text(`S/ ${fmt2(total)}`, pW - 5, yBase + 20, { align: 'right' });
+  doc.text(`TOTAL:`, sideMargin, yBase + 20);
+  doc.text(`S/ ${fmt2(total)}`, pageWidth - sideMargin, yBase + 20, { align: 'right' });
 
   doc.setFont('Courier', 'normal');
   doc.setFontSize(7);
-  doc.text('- - - - - - - - - - - - - -', cx, yBase + 25, { align: 'center' });
+  doc.text('- - - - - - - - - - - - - -', cx, yTotalsDivider, { align: 'center' });
 
   // ── QR como imagen ──────────────────────────────────────────
-  const qrCanvas = document.querySelector('#qrcode canvas');
   if (qrCanvas) {
     const qrDataUrl = qrCanvas.toDataURL('image/png');
-    const qrSize    = 30; // mm, equivalente a los 90px del Python (90/3 ≈ 30mm)
-    const qrX       = (pW - qrSize) / 2;
-    doc.addImage(qrDataUrl, 'PNG', qrX, yBase + 28, qrSize, qrSize);
+    const qrX = (pageWidth - qrSize) / 2;
+    doc.addImage(qrDataUrl, 'PNG', qrX, qrY, qrSize, qrSize);
   }
 
-  const yFooter = yBase + 62;
   doc.setFontSize(7);
   doc.text('¡Gracias por su compra!', cx, yFooter, { align: 'center' });
 
